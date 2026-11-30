@@ -434,17 +434,28 @@
     const r = info.readings;
     const rows = [];
     if (r) {
-      if (r.first_reading) rows.push(["First Reading", r.first_reading]);
-      if (r.responsorial_psalm) rows.push(["Psalm", r.responsorial_psalm]);
-      if (r.second_reading) rows.push(["Second Reading", r.second_reading]);
-      if (r.gospel_acclamation) rows.push(["Alleluia", r.gospel_acclamation]);
-      if (r.gospel) rows.push(["Gospel", r.gospel]);
+      const first = r.firstReading || r.first_reading;
+      const psalm = r.psalm || r.responsorial_psalm;
+      const second = r.secondReading || r.second_reading;
+      const alleluia = r.gospelAcclamation || r.gospel_acclamation;
+      const gospel = r.gospel;
+      if (first) rows.push(["First Reading", first]);
+      if (psalm) rows.push(["Psalm", psalm]);
+      if (second) rows.push(["Second Reading", second]);
+      if (alleluia) rows.push(["Alleluia", alleluia]);
+      if (gospel) rows.push(["Gospel", gospel]);
     }
 
     if (rows.length > 0) {
       for (const [label, ref] of rows) {
         const li = document.createElement("li");
-        li.innerHTML = `<span class="reading-label">${label}</span><span class="reading-ref">${ref}</span>`;
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "reading-label";
+        labelSpan.textContent = label;
+        const refSpan = document.createElement("span");
+        refSpan.className = "reading-ref";
+        refSpan.textContent = ref;
+        li.append(labelSpan, refSpan);
         listEl.appendChild(li);
       }
     } else {
@@ -454,6 +465,38 @@
     }
 
     formatReadingsLinks(date);
+    if (info.usccbLink) {
+      el("usccbLink").href = info.usccbLink;
+    }
+  }
+
+  async function fetchDailyReadings(date) {
+    const yyyy = date.getFullYear();
+    const mm = pad2(date.getMonth() + 1);
+    const dd = pad2(date.getDate());
+    const dateKey = `${yyyy}-${mm}-${dd}`;
+    const cacheKey = `${LITCAL_CACHE_PREFIX}readings_${dateKey}`;
+
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached && cached.readings) return cached;
+    } catch {
+      // Ignore cache error
+    }
+
+    try {
+      const res = await fetch(`https://cpbjr.github.io/catholic-readings-api/readings/${yyyy}/${mm}-${dd}.json`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(data));
+      } catch {
+        // Ignore quota
+      }
+      return data;
+    } catch {
+      return null;
+    }
   }
 
   async function fetchLitCalYear(year, calType) {
@@ -485,9 +528,15 @@
     const month = date.getMonth() + 1;
     const day = date.getDate();
 
-    try {
-      const events = await fetchLitCalYear(year, settings.litCalendar);
-      const matches = events
+    const [eventsResult, readingsData] = await Promise.allSettled([
+      fetchLitCalYear(year, settings.litCalendar),
+      fetchDailyReadings(date),
+    ]);
+
+    const dailyReadings = readingsData.status === "fulfilled" ? readingsData.value : null;
+
+    if (eventsResult.status === "fulfilled") {
+      const matches = eventsResult.value
         .filter((ev) => ev.month === month && ev.day === day && !ev.is_vigil_mass)
         .sort((a, b) => (b.grade || 0) - (a.grade || 0));
 
@@ -504,6 +553,11 @@
           0: "Feria",
         };
         const others = matches.slice(1).map((m) => m.name).filter(Boolean);
+        const mergedReadings =
+          dailyReadings && dailyReadings.readings
+            ? dailyReadings.readings
+            : primary.readings || null;
+
         renderLiturgical(
           {
             name: primary.name,
@@ -512,18 +566,22 @@
             rank: rankMap[primary.grade] || primary.grade_lcl || "Feria",
             cycle: primary.liturgical_year || "",
             psalterWeek: primary.psalter_week || 0,
-            readings: primary.readings || null,
+            readings: mergedReadings,
+            usccbLink: dailyReadings ? dailyReadings.usccbLink : null,
             others,
           },
           date
         );
         return;
       }
-    } catch {
-      // Fall back to local liturgical calculation
     }
 
-    renderLiturgical(computeFallbackLiturgical(date), date);
+    const fallback = computeFallbackLiturgical(date);
+    if (dailyReadings && dailyReadings.readings) {
+      fallback.readings = dailyReadings.readings;
+      fallback.usccbLink = dailyReadings.usccbLink || null;
+    }
+    renderLiturgical(fallback, date);
   }
 
   // ---------- Settings Panel ----------
