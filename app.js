@@ -1,15 +1,15 @@
-/* Version: 1.3.0 */
+/* Version: 1.4.0 */
 (() => {
   "use strict";
 
-  const APP_VERSION = "1.3.0";
+  const APP_VERSION = "1.4.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
   const LITCAL_CACHE_PREFIX = "vivaldi_sidebar_litcal_v1_";
 
   const DEFAULT_SETTINGS = {
     theme: "dark",
-    accent: "#1c4aa6",
+    accent: "#f0f0f0",
     compact: false,
     hour24: false,
     showSeconds: true,
@@ -68,7 +68,10 @@
     }
     root.setAttribute("data-theme", resolvedTheme);
     root.setAttribute("data-compact", String(Boolean(settings.compact)));
-    root.style.setProperty("--accent", settings.accent);
+    const effectiveAccent =
+      resolvedTheme === "light" && settings.accent === "#f0f0f0" ? "#0f3d91" : settings.accent;
+    root.style.setProperty("--accent", effectiveAccent);
+    root.style.setProperty("--accent-fg", effectiveAccent === "#f0f0f0" ? "#050505" : "#ffffff");
 
     el("clockWidget").classList.toggle("hidden", !settings.visible.clock);
     el("calendarWidget").classList.toggle("hidden", !settings.visible.calendar);
