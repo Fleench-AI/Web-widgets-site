@@ -1,8 +1,8 @@
-/* Version: 1.2.0 */
+/* Version: 1.3.0 */
 (() => {
   "use strict";
 
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.3.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
   const LITCAL_CACHE_PREFIX = "vivaldi_sidebar_litcal_v1_";
@@ -15,6 +15,7 @@
     showSeconds: true,
     timezone: "local",
     weekStart: 0,
+    syncDateWithWidgets: true,
     weatherLocation: null,
     tempUnit: "fahrenheit",
     windUnit: "mph",
@@ -30,6 +31,7 @@
   let settings = loadSettings();
   let viewDate = new Date();
   let selectedDate = new Date();
+  let lastWeatherData = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -191,7 +193,10 @@
           viewDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), 1);
         }
         renderCalendar();
-        loadLiturgicalDay(selectedDate);
+        if (settings.syncDateWithWidgets) {
+          loadLiturgicalDay(selectedDate);
+          if (lastWeatherData) renderWeatherData(lastWeatherData);
+        }
       });
 
       gridEl.appendChild(btn);
@@ -246,28 +251,99 @@
     }
   }
 
+  function toIsoDate(d) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
   function renderWeatherData(data) {
+    lastWeatherData = data;
     const unitSym = settings.tempUnit === "celsius" ? "°C" : "°F";
     const windLabel = settings.windUnit === "kmh" ? "km/h" : "mph";
     const cur = data.current;
     const daily = data.daily;
-    const [desc, kind] = WMO_MAP[cur.weather_code] || ["Cloudy", "cloud"];
 
     el("weatherEmpty").classList.add("hidden");
     el("weatherBody").classList.remove("hidden");
-
     el("weatherLocation").textContent = settings.weatherLocation.name;
-    el("weatherIcon").innerHTML = weatherSvg(kind, 34);
-    el("weatherTemp").textContent = `${Math.round(cur.temperature_2m)}${unitSym}`;
-    el("weatherDesc").textContent = desc;
-    el("weatherHL").textContent = `H ${Math.round(daily.temperature_2m_max[0])}° · L ${Math.round(daily.temperature_2m_min[0])}°`;
-    el("weatherFeels").textContent = `${Math.round(cur.apparent_temperature)}°`;
-    el("weatherHumidity").textContent = `${Math.round(cur.relative_humidity_2m)}%`;
-    el("weatherWind").textContent = `${Math.round(cur.wind_speed_10m)} ${windLabel}`;
 
+    const today = new Date();
+    const activeDate = settings.syncDateWithWidgets ? selectedDate : today;
+    const isToday = isSameDay(activeDate, today);
+    const dateNoteEl = el("weatherDateNote");
+
+    if (isToday) {
+      dateNoteEl.classList.add("hidden");
+      const [desc, kind] = WMO_MAP[cur.weather_code] || ["Cloudy", "cloud"];
+      const todayIdx = daily.time.indexOf(toIsoDate(today));
+      const idx = todayIdx >= 0 ? todayIdx : 0;
+
+      el("weatherIcon").innerHTML = weatherSvg(kind, 34);
+      el("weatherTemp").textContent = `${Math.round(cur.temperature_2m)}${unitSym}`;
+      el("weatherDesc").textContent = desc;
+      el("weatherHL").textContent = `H ${Math.round(daily.temperature_2m_max[idx])}° · L ${Math.round(daily.temperature_2m_min[idx])}°`;
+      el("weatherStat1Label").textContent = "Feels";
+      el("weatherFeels").textContent = `${Math.round(cur.apparent_temperature)}°`;
+      el("weatherStat2Label").textContent = "Humidity";
+      el("weatherHumidity").textContent = `${Math.round(cur.relative_humidity_2m)}%`;
+      el("weatherStat3Label").textContent = "Wind";
+      el("weatherWind").textContent = `${Math.round(cur.wind_speed_10m)} ${windLabel}`;
+
+      renderForecastStrip(daily, idx + 1);
+      return;
+    }
+
+    dateNoteEl.classList.remove("hidden");
+    el("weatherViewingDate").textContent = `Est. for ${activeDate.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })}`;
+
+    const targetIso = toIsoDate(activeDate);
+    const dayIdx = daily.time.indexOf(targetIso);
+
+    if (dayIdx === -1) {
+      el("weatherIcon").innerHTML = weatherSvg("cloud", 34);
+      el("weatherTemp").textContent = "--°";
+      el("weatherDesc").textContent = "Out of forecast range";
+      el("weatherHL").textContent = "Est. available ±2 weeks";
+      el("weatherStat1Label").textContent = "Feels High";
+      el("weatherFeels").textContent = "--°";
+      el("weatherStat2Label").textContent = "Precip";
+      el("weatherHumidity").textContent = "--%";
+      el("weatherStat3Label").textContent = "Max Wind";
+      el("weatherWind").textContent = `-- ${windLabel}`;
+      el("weatherForecast").innerHTML = "";
+      return;
+    }
+
+    const [desc, kind] = WMO_MAP[daily.weather_code[dayIdx]] || ["Cloudy", "cloud"];
+    const hi = Math.round(daily.temperature_2m_max[dayIdx]);
+    const lo = Math.round(daily.temperature_2m_min[dayIdx]);
+    const feelsHi = daily.apparent_temperature_max ? Math.round(daily.apparent_temperature_max[dayIdx]) : hi;
+    const precip = daily.precipitation_probability_max && daily.precipitation_probability_max[dayIdx] != null
+      ? `${Math.round(daily.precipitation_probability_max[dayIdx])}%`
+      : "--%";
+    const maxWind = daily.wind_speed_10m_max ? Math.round(daily.wind_speed_10m_max[dayIdx]) : "--";
+
+    el("weatherIcon").innerHTML = weatherSvg(kind, 34);
+    el("weatherTemp").textContent = `${hi}° / ${lo}°`;
+    el("weatherDesc").textContent = desc;
+    el("weatherHL").textContent = `Est. High ${hi}${unitSym} · Low ${lo}${unitSym}`;
+    el("weatherStat1Label").textContent = "Feels High";
+    el("weatherFeels").textContent = `${feelsHi}°`;
+    el("weatherStat2Label").textContent = "Precip";
+    el("weatherHumidity").textContent = precip;
+    el("weatherStat3Label").textContent = "Max Wind";
+    el("weatherWind").textContent = `${maxWind} ${windLabel}`;
+
+    renderForecastStrip(daily, dayIdx + 1);
+  }
+
+  function renderForecastStrip(daily, startIdx) {
     const forecastEl = el("weatherForecast");
     forecastEl.innerHTML = "";
-    for (let i = 1; i <= 4 && i < daily.time.length; i++) {
+    for (let i = startIdx; i < startIdx + 4 && i < daily.time.length; i++) {
       const d = new Date(`${daily.time[i]}T12:00:00`);
       const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
       const [, fKind] = WMO_MAP[daily.weather_code[i]] || ["Cloudy", "cloud"];
@@ -291,7 +367,7 @@
     }
 
     const { lat, lon } = settings.weatherLocation;
-    const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${settings.tempUnit},${settings.windUnit}`;
+    const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${settings.tempUnit},${settings.windUnit},v2`;
 
     if (!force) {
       try {
@@ -307,7 +383,7 @@
 
     el("weatherLocation").textContent = `${settings.weatherLocation.name}...`;
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=${settings.tempUnit}&wind_speed_unit=${settings.windUnit}&timezone=auto&forecast_days=5`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,wind_speed_10m_max&temperature_unit=${settings.tempUnit}&wind_speed_unit=${settings.windUnit}&timezone=auto&past_days=14&forecast_days=16`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -609,6 +685,7 @@
     el("settingSeconds").checked = Boolean(settings.showSeconds);
     el("settingTimezone").value = settings.timezone;
     el("settingWeekStart").value = String(settings.weekStart);
+    el("settingSyncDate").checked = Boolean(settings.syncDateWithWidgets);
     el("settingTempUnit").value = settings.tempUnit;
     el("settingWindUnit").value = settings.windUnit;
     el("settingLitCalendar").value = settings.litCalendar;
@@ -717,18 +794,16 @@
       viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
       renderCalendar();
     });
-    el("calTodayBtn").addEventListener("click", () => {
+    const resetToToday = () => {
       viewDate = new Date();
       selectedDate = new Date();
       renderCalendar();
       loadLiturgicalDay(selectedDate);
-    });
-    el("liturgicalResetDateBtn").addEventListener("click", () => {
-      viewDate = new Date();
-      selectedDate = new Date();
-      renderCalendar();
-      loadLiturgicalDay(selectedDate);
-    });
+      if (lastWeatherData) renderWeatherData(lastWeatherData);
+    };
+    el("calTodayBtn").addEventListener("click", resetToToday);
+    el("liturgicalResetDateBtn").addEventListener("click", resetToToday);
+    el("weatherResetDateBtn").addEventListener("click", resetToToday);
 
     el("weatherRefreshBtn").addEventListener("click", () => loadWeather(true));
 
@@ -771,6 +846,13 @@
       settings.weekStart = Number(e.target.value);
       saveSettings();
       renderCalendar();
+    });
+    el("settingSyncDate").addEventListener("change", (e) => {
+      settings.syncDateWithWidgets = e.target.checked;
+      saveSettings();
+      const target = settings.syncDateWithWidgets ? selectedDate : new Date();
+      loadLiturgicalDay(target);
+      if (lastWeatherData) renderWeatherData(lastWeatherData);
     });
 
     el("citySearchBtn").addEventListener("click", searchCities);
