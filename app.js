@@ -1,8 +1,8 @@
-/* Version: 1.4.0 */
+/* Version: 1.5.0 */
 (() => {
   "use strict";
 
-  const APP_VERSION = "1.4.0";
+  const APP_VERSION = "1.5.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
   const LITCAL_CACHE_PREFIX = "vivaldi_sidebar_litcal_v1_";
@@ -15,7 +15,7 @@
     showSeconds: true,
     timezone: "local",
     weekStart: 0,
-    syncDateWithWidgets: true,
+    syncDateMode: "both",
     weatherLocation: null,
     tempUnit: "fahrenheit",
     windUnit: "mph",
@@ -41,11 +41,15 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_SETTINGS);
       const parsed = JSON.parse(raw);
-      return {
+      const merged = {
         ...DEFAULT_SETTINGS,
         ...parsed,
         visible: { ...DEFAULT_SETTINGS.visible, ...(parsed.visible || {}) },
       };
+      if (!parsed.syncDateMode && parsed.syncDateWithWidgets === false) {
+        merged.syncDateMode = "none";
+      }
+      return merged;
     } catch {
       return structuredClone(DEFAULT_SETTINGS);
     }
@@ -148,6 +152,11 @@
     );
   }
 
+  const shouldSyncWeather = () =>
+    settings.syncDateMode === "both" || settings.syncDateMode === "weather";
+  const shouldSyncLiturgical = () =>
+    settings.syncDateMode === "both" || settings.syncDateMode === "liturgical";
+
   function renderCalendar() {
     const year = viewDate.getFullYear();
     const month = viewDate.getMonth();
@@ -196,10 +205,8 @@
           viewDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), 1);
         }
         renderCalendar();
-        if (settings.syncDateWithWidgets) {
-          loadLiturgicalDay(selectedDate);
-          if (lastWeatherData) renderWeatherData(lastWeatherData);
-        }
+        if (shouldSyncLiturgical()) loadLiturgicalDay(selectedDate);
+        if (shouldSyncWeather() && lastWeatherData) renderWeatherData(lastWeatherData);
       });
 
       gridEl.appendChild(btn);
@@ -270,7 +277,7 @@
     el("weatherLocation").textContent = settings.weatherLocation.name;
 
     const today = new Date();
-    const activeDate = settings.syncDateWithWidgets ? selectedDate : today;
+    const activeDate = shouldSyncWeather() ? selectedDate : today;
     const isToday = isSameDay(activeDate, today);
     const dateNoteEl = el("weatherDateNote");
 
@@ -688,7 +695,7 @@
     el("settingSeconds").checked = Boolean(settings.showSeconds);
     el("settingTimezone").value = settings.timezone;
     el("settingWeekStart").value = String(settings.weekStart);
-    el("settingSyncDate").checked = Boolean(settings.syncDateWithWidgets);
+    el("settingSyncDateMode").value = settings.syncDateMode;
     el("settingTempUnit").value = settings.tempUnit;
     el("settingWindUnit").value = settings.windUnit;
     el("settingLitCalendar").value = settings.litCalendar;
@@ -850,11 +857,10 @@
       saveSettings();
       renderCalendar();
     });
-    el("settingSyncDate").addEventListener("change", (e) => {
-      settings.syncDateWithWidgets = e.target.checked;
+    el("settingSyncDateMode").addEventListener("change", (e) => {
+      settings.syncDateMode = e.target.value;
       saveSettings();
-      const target = settings.syncDateWithWidgets ? selectedDate : new Date();
-      loadLiturgicalDay(target);
+      loadLiturgicalDay(shouldSyncLiturgical() ? selectedDate : new Date());
       if (lastWeatherData) renderWeatherData(lastWeatherData);
     });
 
