@@ -1,18 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-version="1.5.0">
+<html lang="en" data-theme="dark" data-version="2.0.0">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.5.0" />
+  <meta name="app-version" content="2.0.0" />
   <title>Sidebar Widgets</title>
-  <link rel="stylesheet" href="styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="styles.css?v=2.0.0" />
 </head>
 <body>
   <main class="sidebar-shell" id="mainView">
     <!-- Tiny utility header (no navigation) -->
     <header class="tiny-header" aria-label="Sidebar controls">
-      <span class="tiny-brand">THE VOID <span class="version-tag" id="versionTag">v1.5.0</span></span>
+      <span class="tiny-brand">THE VOID <span class="version-tag" id="versionTag">v2.0.0</span></span>
       <div class="tiny-actions">
+        <button
+          type="button"
+          class="mini-btn edit-toggle-btn"
+          id="editModeBtn"
+          aria-pressed="false"
+          title="Edit widgets"
+        >Edit</button>
         <button
           type="button"
           class="icon-btn"
@@ -41,124 +48,20 @@
       </div>
     </header>
 
-    <!-- 1. Clock Widget -->
-    <section class="widget-card clock-card" id="clockWidget" aria-label="Clock">
-      <div class="clock-top">
-        <span class="greeting" id="clockGreeting">Good afternoon</span>
-        <span class="tz-pill" id="clockTz">Local</span>
-      </div>
-      <div class="clock-time-row">
-        <span class="clock-time" id="clockTime">--:--</span>
-        <div class="clock-sub">
-          <span class="clock-ampm" id="clockAmPm"></span>
-          <span class="clock-seconds" id="clockSeconds"></span>
-        </div>
-      </div>
-      <div class="clock-date" id="clockDate">Loading date...</div>
-    </section>
+    <!-- Dynamic Widget Stack -->
+    <div class="widgets-container" id="widgetsContainer"></div>
 
-    <!-- 2. Mini Calendar Widget -->
-    <section class="widget-card calendar-card" id="calendarWidget" aria-label="Mini Calendar">
+    <!-- Bottom Add-Widget Drawer (shown by default while Edit Mode is ON) -->
+    <section class="widget-card add-widget-bar hidden" id="addWidgetBar" aria-label="Add widgets">
       <div class="widget-header">
-        <h2 class="widget-title" id="calendarMonthLabel">Month Year</h2>
-        <div class="calendar-controls">
-          <button type="button" class="mini-btn" id="calPrevBtn" aria-label="Previous month" title="Previous month">&lsaquo;</button>
-          <button type="button" class="mini-btn today-btn" id="calTodayBtn" title="Jump to today">Today</button>
-          <button type="button" class="mini-btn" id="calNextBtn" aria-label="Next month" title="Next month">&rsaquo;</button>
-        </div>
+        <h2 class="widget-title">Add Widget</h2>
+        <span class="muted-text">Duplicates allowed</span>
       </div>
-      <div class="calendar-weekdays" id="calendarWeekdays"></div>
-      <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="Month days"></div>
-    </section>
-
-    <!-- 3. Weather Widget -->
-    <section class="widget-card weather-card" id="weatherWidget" aria-label="Weather">
-      <div class="widget-header">
-        <div class="weather-loc-wrap">
-          <svg class="inline-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-            <circle cx="12" cy="10" r="3"></circle>
-          </svg>
-          <span class="widget-title weather-location" id="weatherLocation">Choose location</span>
-        </div>
-        <button type="button" class="mini-btn" id="weatherRefreshBtn" aria-label="Refresh weather" title="Refresh weather">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div id="weatherContent">
-        <div class="weather-empty" id="weatherEmpty">
-          <p>Set your area to see local weather.</p>
-          <button type="button" class="pill-btn" id="weatherSetupBtn">Choose Area</button>
-        </div>
-        <div class="weather-body hidden" id="weatherBody">
-          <div class="liturgical-date-note hidden" id="weatherDateNote">
-            <span id="weatherViewingDate"></span>
-            <button type="button" class="link-btn" id="weatherResetDateBtn">Today</button>
-          </div>
-          <div class="weather-main">
-            <div class="weather-icon-temp">
-              <div class="weather-icon" id="weatherIcon" aria-hidden="true"></div>
-              <div class="weather-temp" id="weatherTemp">--°</div>
-            </div>
-            <div class="weather-meta">
-              <div class="weather-desc" id="weatherDesc">--</div>
-              <div class="weather-hl" id="weatherHL">H --° · L --°</div>
-            </div>
-          </div>
-          <div class="weather-stats">
-            <div class="stat-chip">
-              <span class="stat-label" id="weatherStat1Label">Feels</span>
-              <span class="stat-val" id="weatherFeels">--°</span>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label" id="weatherStat2Label">Humidity</span>
-              <span class="stat-val" id="weatherHumidity">--%</span>
-            </div>
-            <div class="stat-chip">
-              <span class="stat-label" id="weatherStat3Label">Wind</span>
-              <span class="stat-val" id="weatherWind">--</span>
-            </div>
-          </div>
-          <div class="weather-forecast" id="weatherForecast"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Catholic Liturgical Day & Readings Widget -->
-    <section class="widget-card liturgical-card" id="liturgicalWidget" aria-label="Catholic Liturgical Day and Readings">
-      <div class="liturgical-accent-bar" id="liturgicalBar"></div>
-      <div class="widget-header">
-        <div class="liturgical-badge-row">
-          <span class="liturgical-dot" id="liturgicalDot"></span>
-          <span class="liturgical-season" id="liturgicalSeason">Liturgical Day</span>
-        </div>
-        <span class="liturgical-rank" id="liturgicalRank">--</span>
-      </div>
-
-      <div class="liturgical-date-note hidden" id="liturgicalDateNote">
-        <span id="liturgicalViewingDate"></span>
-        <button type="button" class="link-btn" id="liturgicalResetDateBtn">Today</button>
-      </div>
-
-      <h3 class="liturgical-title" id="liturgicalTitle">Loading liturgical day...</h3>
-      <div class="liturgical-meta" id="liturgicalMeta"></div>
-
-      <div class="readings-section" id="readingsSection">
-        <div class="readings-header">Daily Mass Readings</div>
-        <ul class="readings-list" id="readingsList"></ul>
-        <div class="readings-links" id="readingsLinks">
-          <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener noreferrer" class="ext-pill" id="usccbLink">USCCB Readings ↗</a>
-          <a href="https://universalis.com/mass.htm" target="_blank" rel="noopener noreferrer" class="ext-pill" id="universalisLink">Universalis ↗</a>
-        </div>
-      </div>
+      <div class="add-widget-grid" id="addWidgetGrid"></div>
     </section>
   </main>
 
-  <!-- Settings Overlay Page (no navigation bar, slides/fades over single page) -->
+  <!-- Settings Overlay Page (shows only Appearance, installed widget options, and Storage) -->
   <section class="settings-panel hidden" id="settingsPanel" aria-label="Settings" aria-hidden="true">
     <div class="settings-header">
       <h2 class="settings-title">Settings</h2>
@@ -183,16 +86,14 @@
           </select>
         </div>
         <div class="setting-row">
-          <label for="settingAccent">Accent Color</label>
+          <label for="accentSwatches">Accent Color</label>
           <div class="accent-swatches" id="accentSwatches" role="radiogroup" aria-label="Accent color">
             <button type="button" class="swatch" data-accent="#f0f0f0" style="--swatch:#f0f0f0" aria-label="Void Monochrome"></button>
             <button type="button" class="swatch" data-accent="#1c4aa6" style="--swatch:#1c4aa6" aria-label="Cobalt"></button>
             <button type="button" class="swatch" data-accent="#6366f1" style="--swatch:#6366f1" aria-label="Indigo"></button>
-            <button type="button" class="swatch" data-accent="#3b82f6" style="--swatch:#3b82f6" aria-label="Blue"></button>
             <button type="button" class="swatch" data-accent="#10b981" style="--swatch:#10b981" aria-label="Emerald"></button>
             <button type="button" class="swatch" data-accent="#f59e0b" style="--swatch:#f59e0b" aria-label="Amber"></button>
             <button type="button" class="swatch" data-accent="#ec4899" style="--swatch:#ec4899" aria-label="Rose"></button>
-            <button type="button" class="swatch" data-accent="#8b5cf6" style="--swatch:#8b5cf6" aria-label="Violet"></button>
           </div>
         </div>
         <label class="setting-toggle">
@@ -201,121 +102,13 @@
         </label>
       </div>
 
-      <!-- Clock -->
-      <div class="settings-group">
-        <h3 class="group-title">Clock</h3>
-        <label class="setting-toggle">
-          <span>24-hour format</span>
-          <input type="checkbox" id="setting24h" />
-        </label>
-        <label class="setting-toggle">
-          <span>Show seconds</span>
-          <input type="checkbox" id="settingSeconds" />
-        </label>
-        <div class="setting-row">
-          <label for="settingTimezone">Timezone</label>
-          <select id="settingTimezone">
-            <option value="local">System Local</option>
-            <option value="America/New_York">New York (ET)</option>
-            <option value="America/Chicago">Chicago (CT)</option>
-            <option value="America/Denver">Denver (MT)</option>
-            <option value="America/Los_Angeles">Los Angeles (PT)</option>
-            <option value="Europe/London">London (GMT/BST)</option>
-            <option value="Europe/Rome">Rome / Vatican (CET)</option>
-            <option value="UTC">UTC</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Calendar -->
-      <div class="settings-group">
-        <h3 class="group-title">Mini Calendar</h3>
-        <div class="setting-row">
-          <label for="settingWeekStart">Week starts on</label>
-          <select id="settingWeekStart">
-            <option value="0">Sunday</option>
-            <option value="1">Monday</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label for="settingSyncDateMode">Date click updates</label>
-          <select id="settingSyncDateMode">
-            <option value="both">Weather &amp; Lectionary</option>
-            <option value="liturgical">Lectionary only</option>
-            <option value="weather">Weather only</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Weather -->
-      <div class="settings-group">
-        <h3 class="group-title">Weather</h3>
-        <div class="setting-col">
-          <label for="citySearchInput">Area / City</label>
-          <div class="search-row">
-            <input type="text" id="citySearchInput" placeholder="Search city (e.g. Denver, Rome)" autocomplete="off" />
-            <button type="button" class="pill-btn" id="citySearchBtn">Search</button>
-          </div>
-          <div class="search-results hidden" id="citySearchResults"></div>
-          <div class="current-loc-row">
-            <span class="muted-text" id="savedLocationLabel">No location set</span>
-            <button type="button" class="link-btn" id="useGeoBtn">Use GPS</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label for="settingTempUnit">Temperature</label>
-          <select id="settingTempUnit">
-            <option value="fahrenheit">Fahrenheit (°F)</option>
-            <option value="celsius">Celsius (°C)</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label for="settingWindUnit">Wind speed</label>
-          <select id="settingWindUnit">
-            <option value="mph">mph</option>
-            <option value="kmh">km/h</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Catholic Liturgical -->
-      <div class="settings-group">
-        <h3 class="group-title">Catholic Liturgical</h3>
-        <div class="setting-row">
-          <label for="settingLitCalendar">Calendar</label>
-          <select id="settingLitCalendar">
-            <option value="general">General Roman</option>
-            <option value="USA">United States (USCCB)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Widgets Visibility -->
-      <div class="settings-group">
-        <h3 class="group-title">Visible Widgets</h3>
-        <label class="setting-toggle">
-          <span>Clock</span>
-          <input type="checkbox" id="visClock" />
-        </label>
-        <label class="setting-toggle">
-          <span>Mini Calendar</span>
-          <input type="checkbox" id="visCalendar" />
-        </label>
-        <label class="setting-toggle">
-          <span>Weather</span>
-          <input type="checkbox" id="visWeather" />
-        </label>
-        <label class="setting-toggle">
-          <span>Catholic Liturgical Day</span>
-          <input type="checkbox" id="visLiturgical" />
-        </label>
-      </div>
+      <!-- Dynamic settings: only rendered for installed widgets -->
+      <div id="dynamicWidgetSettings" class="dynamic-settings"></div>
 
       <!-- Storage Actions -->
       <div class="settings-group">
         <h3 class="group-title">Storage</h3>
-        <p class="muted-text small-note">All preferences are saved automatically to your browser's local storage.</p>
+        <p class="muted-text small-note">All widgets &amp; preferences are saved to local storage.</p>
         <div class="storage-actions">
           <button type="button" class="pill-btn secondary" id="clearCacheBtn">Refresh Cached Data</button>
           <button type="button" class="pill-btn danger" id="resetSettingsBtn">Reset Defaults</button>
@@ -324,6 +117,6 @@
     </div>
   </section>
 
-  <script src="app.js?v=1.5.0"></script>
+  <script src="app.js?v=2.0.0"></script>
 </body>
 </html>
