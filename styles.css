@@ -1,42 +1,43 @@
+/* Version: 1.2.0 */
 :root {
-  --accent: #6366f1;
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-  --radius: 14px;
-  --radius-sm: 9px;
-  --gap: 10px;
-  --pad: 14px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+  --accent: #1c4aa6;
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, transparent);
+  --radius: 10px;
+  --radius-sm: 7px;
+  --gap: 9px;
+  --pad: 13px;
+  --font-sans: "Trebuchet MS", "Verdana", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Dark theme defaults (matches Vivaldi dark sidebar) */
-  --bg: #111318;
-  --surface: #191c24;
-  --surface-2: #212530;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --text: #f1f3f7;
-  --text-muted: #9aa3b2;
-  --text-faint: #687285;
+  /* Dark theme ("The Void" - flench.me inspired) */
+  --bg: #000000;
+  --surface: #0b0c10;
+  --surface-2: #141720;
+  --border: #262c3a;
+  --border-strong: #39445b;
+  --text: #ffffff;
+  --text-muted: #999999;
+  --text-faint: #6c7689;
   --danger: #ef4444;
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 html[data-theme="light"] {
-  --bg: #f3f5f8;
+  --bg: #f3f4f7;
   --surface: #ffffff;
-  --surface-2: #eef1f6;
-  --border: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --text: #0f172a;
-  --text-muted: #526075;
-  --text-faint: #8492a6;
-  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --surface-2: #f8fbff;
+  --border: #cbd2de;
+  --border-strong: #b7c8ef;
+  --text: #1a2233;
+  --text-muted: #4a5a73;
+  --text-faint: #6f7f99;
+  --shadow: 0 2px 8px rgba(15, 61, 145, 0.06);
 }
 
 html[data-compact="true"] {
-  --gap: 8px;
-  --pad: 11px;
-  --radius: 11px;
+  --gap: 7px;
+  --pad: 10px;
+  --radius: 8px;
 }
 
 *,
@@ -79,30 +80,57 @@ body {
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 10px;
+  padding: 8px 10px 12px;
   display: flex;
   flex-direction: column;
   gap: var(--gap);
 }
 
-.settings-trigger {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 5;
-  opacity: 0.68;
+.tiny-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  border-bottom: 1px dashed var(--border);
 }
-.settings-trigger:hover {
-  opacity: 1;
+
+.tiny-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.version-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-faint);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.tiny-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
@@ -112,7 +140,7 @@ body {
 .icon-btn:hover {
   background: var(--surface-2);
   color: var(--text);
-  border-color: var(--border);
+  border-color: var(--border-strong);
 }
 
 .widget-card {
@@ -217,8 +245,8 @@ body {
 .clock-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding-right: 28px;
   margin-bottom: 4px;
 }
 .greeting {
@@ -435,7 +463,7 @@ html[data-compact="true"] .cal-day {
   gap: 6px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--border-strong);
 }
 .forecast-item {
   display: flex;
@@ -521,7 +549,7 @@ html[data-compact="true"] .cal-day {
   margin-bottom: 10px;
 }
 .readings-section {
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--border-strong);
   padding-top: 9px;
 }
 .readings-header {

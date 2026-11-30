@@ -1,13 +1,15 @@
+/* Version: 1.2.0 */
 (() => {
   "use strict";
 
+  const APP_VERSION = "1.2.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
   const LITCAL_CACHE_PREFIX = "vivaldi_sidebar_litcal_v1_";
 
   const DEFAULT_SETTINGS = {
     theme: "dark",
-    accent: "#6366f1",
+    accent: "#1c4aa6",
     compact: false,
     hour24: false,
     showSeconds: true,
@@ -340,6 +342,21 @@
     el("universalisLink").href = `https://universalis.com/${yyyy}${mm}${dd}/mass.htm`;
   }
 
+  function getLiturgicalYearNumber(date) {
+    const y = date.getFullYear();
+    const christmas = new Date(y, 11, 25);
+    const daysToSunBeforeChristmas = christmas.getDay() === 0 ? 7 : christmas.getDay();
+    const advent1 = new Date(y, 11, 25 - daysToSunBeforeChristmas - 21);
+    return date >= advent1 ? y + 1 : y;
+  }
+
+  function getLectionaryCycles(date) {
+    const litYearNum = getLiturgicalYearNumber(date);
+    const sunday = ["Year C", "Year A", "Year B"][litYearNum % 3];
+    const weekday = litYearNum % 2 === 1 ? "Year I" : "Year II";
+    return { sunday, weekday, label: `${sunday} · Weekday ${weekday}` };
+  }
+
   function computeFallbackLiturgical(date) {
     const y = date.getFullYear();
     const m = date.getMonth() + 1;
@@ -368,8 +385,8 @@
     pentecost.setDate(easter.getDate() + 49);
 
     const christmas = new Date(y, 11, 25);
-    const advent1 = new Date(christmas);
-    advent1.setDate(25 - ((christmas.getDay() + 7) % 7 || 7) - 21);
+    const daysToSun = christmas.getDay() === 0 ? 7 : christmas.getDay();
+    const advent1 = new Date(y, 11, 25 - daysToSun - 21);
 
     let season = "Ordinary Time";
     let color = "green";
@@ -387,8 +404,7 @@
       color = "white";
     }
 
-    const litYearNum = date >= advent1 ? y + 1 : y;
-    const cycle = ["Year C", "Year A", "Year B"][litYearNum % 3];
+    const cycles = getLectionaryCycles(date);
     const weekdayName = date.toLocaleDateString("en-US", { weekday: "long" });
 
     return {
@@ -396,7 +412,7 @@
       season,
       color,
       rank: date.getDay() === 0 ? "Sunday" : "Feria",
-      cycle,
+      cycle: cycles.label,
       readings: null,
       others: [],
     };
@@ -558,13 +574,14 @@
             ? dailyReadings.readings
             : primary.readings || null;
 
+        const cycles = getLectionaryCycles(date);
         renderLiturgical(
           {
             name: primary.name,
             season: primary.liturgical_season_lcl || primary.liturgical_season || "Ordinary Time",
             color: (primary.color && primary.color[0]) || "green",
             rank: rankMap[primary.grade] || primary.grade_lcl || "Feria",
-            cycle: primary.liturgical_year || "",
+            cycle: cycles.label,
             psalterWeek: primary.psalter_week || 0,
             readings: mergedReadings,
             usccbLink: dailyReadings ? dailyReadings.usccbLink : null,
@@ -669,7 +686,19 @@
     }
   }
 
+  function hardRefreshPage() {
+    localStorage.removeItem(WEATHER_CACHE_KEY);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LITCAL_CACHE_PREFIX)) localStorage.removeItem(k);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("v", `${APP_VERSION}_${Date.now()}`);
+    window.location.replace(url.toString());
+  }
+
   function bindEvents() {
+    el("hardRefreshBtn").addEventListener("click", hardRefreshPage);
     el("openSettingsBtn").addEventListener("click", () => openSettings(false));
     el("closeSettingsBtn").addEventListener("click", closeSettings);
     el("weatherSetupBtn").addEventListener("click", () => openSettings(true));
