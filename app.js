@@ -1,8 +1,8 @@
-/* Version: 2.1.0 */
+/* Version: 2.2.0 */
 (() => {
   "use strict";
 
-  const APP_VERSION = "2.1.0";
+  const APP_VERSION = "2.2.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v2";
   const LEGACY_STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
