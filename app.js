@@ -1,8 +1,8 @@
-/* Version: 2.0.0 */
+/* Version: 2.1.0 */
 (() => {
   "use strict";
 
-  const APP_VERSION = "2.0.0";
+  const APP_VERSION = "2.1.0";
   const STORAGE_KEY = "vivaldi_sidebar_widgets_v2";
   const LEGACY_STORAGE_KEY = "vivaldi_sidebar_widgets_v1";
   const WEATHER_CACHE_KEY = "vivaldi_sidebar_weather_cache_v1";
@@ -61,7 +61,7 @@
     habits: { name: "Habit Tracker", defaultConfig: () => ({ items: [{ text: "Morning Prayer", streak: 0, lastDate: "" }] }) },
     links: { name: "Quick Links", defaultConfig: () => ({ items: [{ label: "flench.me", url: "https://flench.me" }, { label: "USCCB", url: "https://bible.usccb.org" }] }) },
     calc: { name: "Calculator", defaultConfig: () => ({}) },
-    converter: { name: "Unit Converter", defaultConfig: () => ({ mode: "temp" }) },
+    converter: { name: "Unit Converter", defaultConfig: () => ({ unit1: "F", unit2: "C", value: "72" }) },
     worldclock: { name: "World Clock", defaultConfig: () => ({ zones: ["America/New_York", "Europe/London", "Europe/Rome"] }) },
   };
 
@@ -725,47 +725,163 @@
     }
 
     if (type === "converter") {
-      const modes = {
-        temp: { label: "Temp", a: "°F", b: "°C", toB: (v) => (v - 32) * 5 / 9, toA: (v) => v * 9 / 5 + 32 },
-        len: { label: "Length", a: "mi", b: "km", toB: (v) => v * 1.60934, toA: (v) => v / 1.60934 },
-        wt: { label: "Weight", a: "lb", b: "kg", toB: (v) => v * 0.453592, toA: (v) => v / 0.453592 },
-        inch: { label: "Inches", a: "in", b: "cm", toB: (v) => v * 2.54, toA: (v) => v / 2.54 },
+      const CONV_GROUPS = {
+        temp: {
+          label: "Temperature",
+          units: {
+            F: { label: "°F (Fahrenheit)", sym: "°F", toBase: (v) => (v - 32) * 5 / 9, fromBase: (v) => v * 9 / 5 + 32 },
+            C: { label: "°C (Celsius)", sym: "°C", toBase: (v) => v, fromBase: (v) => v },
+            K: { label: "K (Kelvin)", sym: "K", toBase: (v) => v - 273.15, fromBase: (v) => v + 273.15 },
+          },
+        },
+        length: {
+          label: "Length",
+          units: {
+            mm: { label: "mm (Millimeter)", sym: "mm", toBase: (v) => v / 1000, fromBase: (v) => v * 1000 },
+            cm: { label: "cm (Centimeter)", sym: "cm", toBase: (v) => v / 100, fromBase: (v) => v * 100 },
+            m: { label: "m (Meter)", sym: "m", toBase: (v) => v, fromBase: (v) => v },
+            km: { label: "km (Kilometer)", sym: "km", toBase: (v) => v * 1000, fromBase: (v) => v / 1000 },
+            in: { label: "in (Inch)", sym: "in", toBase: (v) => v * 0.0254, fromBase: (v) => v / 0.0254 },
+            ft: { label: "ft (Foot)", sym: "ft", toBase: (v) => v * 0.3048, fromBase: (v) => v / 0.3048 },
+            yd: { label: "yd (Yard)", sym: "yd", toBase: (v) => v * 0.9144, fromBase: (v) => v / 0.9144 },
+            mi: { label: "mi (Mile)", sym: "mi", toBase: (v) => v * 1609.344, fromBase: (v) => v / 1609.344 },
+          },
+        },
+        weight: {
+          label: "Weight",
+          units: {
+            g: { label: "g (Gram)", sym: "g", toBase: (v) => v / 1000, fromBase: (v) => v * 1000 },
+            kg: { label: "kg (Kilogram)", sym: "kg", toBase: (v) => v, fromBase: (v) => v },
+            oz: { label: "oz (Ounce)", sym: "oz", toBase: (v) => v * 0.028349523, fromBase: (v) => v / 0.028349523 },
+            lb: { label: "lb (Pound)", sym: "lb", toBase: (v) => v * 0.45359237, fromBase: (v) => v / 0.45359237 },
+          },
+        },
+        volume: {
+          label: "Volume",
+          units: {
+            ml: { label: "mL (Milliliter)", sym: "mL", toBase: (v) => v / 1000, fromBase: (v) => v * 1000 },
+            l: { label: "L (Liter)", sym: "L", toBase: (v) => v, fromBase: (v) => v },
+            floz: { label: "fl oz (Fluid Oz)", sym: "fl oz", toBase: (v) => v * 0.0295735, fromBase: (v) => v / 0.0295735 },
+            cup: { label: "cup (US Cup)", sym: "cup", toBase: (v) => v * 0.236588, fromBase: (v) => v / 0.236588 },
+            gal: { label: "gal (US Gallon)", sym: "gal", toBase: (v) => v * 3.78541, fromBase: (v) => v / 3.78541 },
+          },
+        },
+        data: {
+          label: "Data",
+          units: {
+            B: { label: "B (Byte)", sym: "B", toBase: (v) => v, fromBase: (v) => v },
+            KB: { label: "KB (Kilobyte)", sym: "KB", toBase: (v) => v * 1024, fromBase: (v) => v / 1024 },
+            MB: { label: "MB (Megabyte)", sym: "MB", toBase: (v) => v * 1048576, fromBase: (v) => v / 1048576 },
+            GB: { label: "GB (Gigabyte)", sym: "GB", toBase: (v) => v * 1073741824, fromBase: (v) => v / 1073741824 },
+            TB: { label: "TB (Terabyte)", sym: "TB", toBase: (v) => v * 1099511627776, fromBase: (v) => v / 1099511627776 },
+          },
+        },
       };
-      const m = modes[cfg.mode] || modes.temp;
+
+      const findGroup = (uKey) => Object.entries(CONV_GROUPS).find(([, g]) => Object.prototype.hasOwnProperty.call(g.units, uKey));
+
+      // Migrate legacy config if needed
+      if (!cfg.unit1) {
+        const legacyMap = { temp: ["F", "C"], len: ["mi", "km"], wt: ["lb", "kg"], inch: ["in", "cm"] };
+        const [u1, u2] = legacyMap[cfg.mode] || ["F", "C"];
+        cfg.unit1 = u1;
+        cfg.unit2 = u2;
+      }
+      if (!findGroup(cfg.unit1)) cfg.unit1 = "F";
+      const [gKeyInit, gObjInit] = findGroup(cfg.unit1);
+      if (!cfg.unit2 || !gObjInit.units[cfg.unit2]) {
+        cfg.unit2 = Object.keys(gObjInit.units).find((k) => k !== cfg.unit1) || cfg.unit1;
+      }
+
       card.innerHTML = `
         <div class="widget-header">
           <h2 class="widget-title">Unit Converter</h2>
-          <select class="w-select">
-            <option value="temp">°F ↔ °C</option>
-            <option value="len">mi ↔ km</option>
-            <option value="wt">lb ↔ kg</option>
-            <option value="inch">in ↔ cm</option>
-          </select>
+          <span class="tz-pill conv-cat">${gObjInit.label}</span>
         </div>
-        <div class="conv-grid">
-          <input type="number" class="w-input" value="72" />
-          <button type="button" class="mini-btn" data-act="swap">⇄</button>
-          <span class="tz-pill conv-dir">${m.a} → ${m.b}</span>
+        <div class="conv-stack">
+          <div class="conv-row">
+            <input type="number" class="w-input" value="${escapeHtml(cfg.value ?? "72")}" />
+            <select class="w-select" data-role="u1" aria-label="Unit 1"></select>
+          </div>
+          <div class="conv-row swap-row">
+            <button type="button" class="mini-btn" data-act="swap" title="Swap units">&#8644;</button>
+            <select class="w-select" data-role="u2" aria-label="Unit 2"></select>
+          </div>
         </div>
         <div class="conv-result">--</div>
       `;
-      let rev = false;
-      const sel = card.querySelector("select");
-      sel.value = cfg.mode || "temp";
+
       const inp = card.querySelector("input");
-      const dir = card.querySelector(".conv-dir");
+      const u1Sel = card.querySelector('[data-role="u1"]');
+      const u2Sel = card.querySelector('[data-role="u2"]');
+      const catEl = card.querySelector(".conv-cat");
       const resEl = card.querySelector(".conv-result");
-      const calcConv = () => {
-        const curM = modes[cfg.mode] || modes.temp;
-        const val = parseFloat(inp.value);
-        dir.textContent = rev ? `${curM.b} → ${curM.a}` : `${curM.a} → ${curM.b}`;
-        if (Number.isNaN(val)) { resEl.textContent = "--"; return; }
-        const out = rev ? curM.toA(val) : curM.toB(val);
-        resEl.textContent = `${out.toFixed(2)} ${rev ? curM.a : curM.b}`;
+
+      Object.values(CONV_GROUPS).forEach((grp) => {
+        const og = document.createElement("optgroup");
+        og.label = grp.label;
+        Object.entries(grp.units).forEach(([k, u]) => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = u.label;
+          og.appendChild(opt);
+        });
+        u1Sel.appendChild(og);
+      });
+      u1Sel.value = cfg.unit1;
+
+      const populateUnit2 = () => {
+        const [, grp] = findGroup(cfg.unit1);
+        catEl.textContent = grp.label;
+        u2Sel.innerHTML = "";
+        Object.entries(grp.units).forEach(([k, u]) => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = u.label;
+          u2Sel.appendChild(opt);
+        });
+        if (!grp.units[cfg.unit2]) {
+          cfg.unit2 = Object.keys(grp.units).find((k) => k !== cfg.unit1) || cfg.unit1;
+        }
+        u2Sel.value = cfg.unit2;
       };
-      sel.onchange = () => { cfg.mode = sel.value; saveSettings(); calcConv(); };
-      inp.oninput = calcConv;
-      card.querySelector('[data-act="swap"]').onclick = () => { rev = !rev; calcConv(); };
+
+      const calcConv = () => {
+        const val = parseFloat(inp.value);
+        if (Number.isNaN(val)) { resEl.textContent = "--"; return; }
+        const [, grp] = findGroup(cfg.unit1);
+        const u1 = grp.units[cfg.unit1];
+        const u2 = grp.units[cfg.unit2];
+        const out = u2.fromBase(u1.toBase(val));
+        const formatted = Math.abs(out) >= 1000 || Math.abs(out) === 0 ? Number(out.toFixed(2)) : Number(out.toFixed(4));
+        resEl.textContent = `${formatted} ${u2.sym}`;
+      };
+
+      u1Sel.onchange = () => {
+        cfg.unit1 = u1Sel.value;
+        populateUnit2();
+        saveSettings();
+        calcConv();
+      };
+      u2Sel.onchange = () => {
+        cfg.unit2 = u2Sel.value;
+        saveSettings();
+        calcConv();
+      };
+      inp.oninput = () => {
+        cfg.value = inp.value;
+        saveSettings();
+        calcConv();
+      };
+      card.querySelector('[data-act="swap"]').onclick = () => {
+        [cfg.unit1, cfg.unit2] = [cfg.unit2, cfg.unit1];
+        u1Sel.value = cfg.unit1;
+        u2Sel.value = cfg.unit2;
+        saveSettings();
+        calcConv();
+      };
+
+      populateUnit2();
       calcConv();
       return;
     }

@@ -1,4 +1,4 @@
-/* Version: 2.0.0 */
+/* Version: 2.1.0 */
 :root {
   --accent: #f0f0f0;
   --accent-fg: #050505;
@@ -1113,11 +1113,19 @@ html[data-compact="true"] .cal-day {
 }
 
 /* Converter */
-.conv-grid {
+.conv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.conv-row {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   align-items: center;
+}
+.conv-row.swap-row {
+  grid-template-columns: auto 1fr;
 }
 .conv-result {
   margin-top: 8px;
